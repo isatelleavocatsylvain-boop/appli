@@ -1,522 +1,213 @@
 <!DOCTYPE html>
-<html lang="fr-CA">
+<html lang="fr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DonObjet Canada - Véhicules</title>
+    <title>Boîte de Réception - DonObjet Canada</title>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
     <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
-        body { line-height: 1.6; color: #333; background-color: #ffffff; min-height: 100vh; display: flex; flex-direction: column; }
-
-        :root {
-            --rouge-canada: #e30a17;
-            --rouge-fonce: #b30000;
-            --vert-envoi: #00b958;
-            --blanc: #ffffff;
-            --gris-clair: #f8f9fa;
-            --gris-moyen: #e2e6ea;
-            --texte-sombre: #212529;
-            --ombre: rgba(0,0,0,0.15);
-        }
-
-        header { background: var(--rouge-canada); color: var(--blanc); padding: 1rem 5%; }
-        .header-container { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; }
-        .logo { font-size: 1.5rem; font-weight: bold; color: var(--blanc); text-decoration: none; }
-        nav ul { list-style: none; display: flex; gap: 1.5rem; flex-wrap: wrap; margin-top: 0.5rem; }
-        nav a { color: var(--blanc); text-decoration: none; font-weight: 500; }
-        nav a:hover { text-decoration: underline; }
-
-        .hero { background: var(--rouge-fonce); color: var(--blanc); padding: 3rem 5%; text-align: center; }
-        .btn { background: var(--rouge-canada); color: var(--blanc); padding: 0.7rem 1.5rem; border-radius: 6px; text-decoration: none; font-weight: bold; border: 2px solid var(--blanc); }
-
-        section { padding: 2rem 5%; max-width: 1200px; margin: auto; }
-        h2 { color: var(--rouge-fonce); border-bottom: 3px solid var(--rouge-canada); padding-bottom: 0.5rem; margin-bottom: 1.5rem; }
-
-        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.5rem; }
-        .card { background: #fff; border: 2px solid var(--gris-clair); border-radius: 10px; box-shadow: 0 3px 10px var(--ombre); overflow: hidden; }
-        .card-img { height: 180px; background: var(--gris-clair); overflow: hidden; }
-        .card-img img { width: 100%; height: 100%; object-fit: cover; }
-        .card-body { padding: 1.2rem; }
-        .localisation { color: #444; font-size: 0.95rem; margin: 0.4rem 0; }
-        .etat, .type { display: inline-block; background: var(--gris-clair); color: var(--rouge-fonce); border: 1px solid var(--rouge-canada); padding: 0.25rem 0.6rem; border-radius: 4px; font-size: 0.85rem; margin: 0.3rem 0; }
-        .details { font-size: 0.9rem; margin: 0.5rem 0; }
-        .btn-discuter { display: block; width: 100%; background: var(--rouge-canada); color: white; border: none; padding: 0.75rem; border-radius: 6px; font-weight: bold; text-align: center; text-decoration: none; cursor: pointer; margin-top: 1rem; }
-        .btn-discuter:hover { background: var(--rouge-fonce); }
-
-        .page-discussion { display: none; max-width: 480px; margin: 0 auto; background: #ffffff; flex: 1; flex-direction: column; min-height: 100vh; }
-        .page-discussion.active { display: flex; }
-        .discussion-entete { display: flex; align-items: center; justify-content: space-between; padding: 1rem; border-bottom: 1px solid #eee; position: sticky; top: 0; background: white; }
-        .entete-gauche { display: flex; align-items: center; gap: 0.7rem; }
-        .retour { font-size: 1.5rem; cursor: pointer; color: #666; text-decoration: none; }
-        .nom-conv { font-weight: bold; font-size: 1.1rem; }
-        .entete-actions { font-size: 1.3rem; color: #666; }
-
-        .profil-objet { text-align: center; padding: 2rem 1rem; border-bottom: 1px solid #f0f0f0; background: #fdfdfd; }
-        .avatar-objet { width: 140px; height: 140px; border-radius: 50%; object-fit: cover; margin-bottom: 1rem; border: 3px solid var(--rouge-canada); box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
-        .titre-objet { font-size: 1.4rem; font-weight: bold; margin-bottom: 0.3rem; color: var(--texte-sombre); }
-        .lieu-objet { color: #666; margin-bottom: 0.5rem; font-style: italic; }
-        .categorie-objet { display: inline-block; background: var(--rouge-canada); color: white; padding: 0.3rem 1rem; border-radius: 15px; font-size: 0.85rem; margin-bottom: 1rem; }
-        .invite { color: #888; font-size: 0.95rem; }
-
-        .barre-saisie { border-top: 1px solid #eee; padding: 0.8rem 1rem; background: #fff; display: flex; gap: 0.7rem; align-items: center; }
-        .champ-message { flex: 1; display: flex; align-items: center; background: #f5f5f5; border-radius: 24px; padding: 0.5rem 1rem; }
-        .champ-message input { flex: 1; border: none; background: transparent; outline: none; font-size: 1rem; padding: 0.5rem; }
-        .btn-plus { font-size: 1.6rem; font-weight: bold; color: #555; cursor: pointer; padding: 0 0.5rem; user-select: none; }
-        .btn-envoyer { width: 48px; height: 48px; border-radius: 50%; background-color: var(--vert-envoi); border: none; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.2); flex-shrink: 0; }
-        .btn-envoyer::after { content: ""; width: 0; height: 0; border-top: 8px solid transparent; border-bottom: 8px solid transparent; border-left: 12px solid white; margin-left: 2px; }
-        .btn-envoyer:hover { background-color: #00a84e; }
-
-        .messages { flex: 1; overflow-y: auto; padding: 1rem; background: #fafafa; display: flex; flex-direction: column; gap: 0.8rem; }
-        .msg { max-width: 75%; padding: 0.7rem 1rem; border-radius: 18px; font-size: 0.95rem; position: relative; }
-        .msg.envoye { background: var(--vert-envoi); color: white; align-self: flex-end; border-bottom-right-radius: 5px; }
-        .msg.recu { background: #e9ecef; color: #222; align-self: flex-start; border-bottom-left-radius: 5px; }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { background: #f7f7f7; color: #222; min-height: 100vh; display: flex; flex-direction: column; }
+        header { background: #222; color: white; padding: 1.2rem; text-align: center; font-size: 1.4rem; font-weight: bold; }
+        .container { max-width: 800px; margin: 0 auto; padding: 1rem; flex: 1; width: 100%; }
+        .liste-conv { background: white; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); overflow: hidden; }
+        .conv-item { display: flex; align-items: center; gap: 1rem; padding: 1rem; border-bottom: 1px solid #eee; cursor: pointer; transition: background 0.2s; }
+        .conv-item:hover { background: #f8f9fa; }
+        .conv-img { width: 60px; height: 60px; border-radius: 50%; object-fit: cover; border: 2px solid #ddd; }
+        .conv-info { flex: 1; }
+        .conv-titre { font-weight: bold; font-size: 1.1rem; margin-bottom: 0.2rem; }
+        .conv-apercu { color: #666; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .page-discussion { display: none; max-width: 700px; margin: 0 auto; background: white; flex: 1; flex-direction: column; min-height: 100vh; }
+        .entete { background: #e30a17; color: white; padding: 1rem; display: flex; align-items: center; gap: 1rem; position: sticky; top: 0; z-index: 10; }
+        .retour { cursor: pointer; font-size: 1.3rem; font-weight: bold; }
+        .profil { text-align: center; padding: 2rem 1rem; border-bottom: 2px solid #f0f0f0; background: #fff8f8; }
+        .profil-img { width: 120px; height: 120px; border-radius: 50%; object-fit: cover; margin-bottom: 1rem; border: 3px solid #e30a17; }
+        .profil-titre { font-size: 1.4rem; font-weight: bold; margin-bottom: 0.3rem; color: #b30000; }
+        .profil-lieu { color: #666; margin-bottom: 0.5rem; font-style: italic; }
+        .profil-categorie { display: inline-block; background: #e30a17; color: white; padding: 0.3rem 1rem; border-radius: 15px; font-weight: bold; font-size: 0.9rem; }
+        .messages { flex: 1; padding: 1rem; overflow-y: auto; background: #fafafa; display: flex; flex-direction: column; gap: 0.8rem; }
+        .msg { max-width: 75%; padding: 0.8rem 1rem; border-radius: 18px; font-size: 0.95rem; position: relative; word-wrap: break-word; }
+        .msg.recu { background: #ddd; align-self: flex-start; border-bottom-left-radius: 4px; }
+        .msg.envoye { background: #00b958; color: white; align-self: flex-end; border-bottom-right-radius: 4px; }
         .msg-img { max-width: 70%; border-radius: 12px; overflow: hidden; position: relative; }
-        .msg-img.envoye { align-self: flex-end; border-bottom-right-radius: 5px; }
-        .msg-img.recu { align-self: flex-start; border-bottom-left-radius: 5px; }
+        .msg-img.recu { align-self: flex-start; border-bottom-left-radius: 4px; }
+        .msg-img.envoye { align-self: flex-end; border-bottom-right-radius: 4px; }
         .msg-img img { width: 100%; height: auto; display: block; }
-        /* ✅ BOUTON COPIER */
-        .btn-copier {
-            position: absolute;
-            top: 4px;
-            right: 6px;
-            background: rgba(0,0,0,0.2);
-            border: none;
-            color: white;
-            font-size: 0.75rem;
-            padding: 2px 6px;
-            border-radius: 10px;
-            cursor: pointer;
-            opacity: 0;
-            transition: opacity 0.2s;
-        }
-        .msg:hover .btn-copier { opacity: 1; }
-        .copie-confirme {
-            position: fixed;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            background: rgba(0,0,0,0.8);
-            color: white;
-            padding: 0.6rem 1.2rem;
-            border-radius: 20px;
-            font-size: 0.9rem;
-            z-index: 1000;
-            display: none;
-        }
-
-        #input-photo { display: none; }
-        .apercu { display: flex; gap: 8px; padding: 0.5rem 1rem; background: #fafafa; border-top: 1px solid #eee; }
-        .apercu img { width: 70px; height: 70px; object-fit: cover; border-radius: 6px; border: 2px solid #ddd; }
-
-        /* ✅ PIED DE PAGE + LANGUES */
-        footer {
-            background-color: var(--rouge-canada);
-            color: white;
-            text-align: center;
-            padding: 1.5rem 5%;
-            margin-top: auto;
-        }
-        .footer-logo {
-            font-size: 1.4rem;
-            font-weight: bold;
-            margin-bottom: 0.8rem;
-        }
-        .feuille {
-            font-size: 1.6rem;
-            margin-right: 0.5rem;
-        }
-        .langues {
-            margin-top: 1rem;
-            display: flex;
-            justify-content: center;
-            gap: 1rem;
-            flex-wrap: wrap;
-        }
-        .lang-btn {
-            background: rgba(255,255,255,0.2);
-            border: 2px solid white;
-            color: white;
-            padding: 0.5rem 1rem;
-            border-radius: 20px;
-            cursor: pointer;
-            font-weight: bold;
-            transition: all 0.3s;
-        }
-        .lang-btn:hover, .lang-btn.active {
-            background: white;
-            color: var(--rouge-canada);
-        }
-        .copyright {
-            margin-top: 1rem;
-            font-size: 0.9rem;
-            opacity: 0.9;
-        }
+        .copie-btn { position: absolute; top: 4px; right: 6px; background: rgba(0,0,0,0.2); border: none; color: inherit; font-size: 0.7rem; padding: 2px 5px; border-radius: 8px; cursor: pointer; opacity: 0; }
+        .msg:hover .copie-btn { opacity: 1; }
+        .barre-envoi { display: flex; border-top: 1px solid #eee; padding: 0.8rem; background: white; gap: 0.5rem; flex-wrap: wrap; }
+        .input-message { flex: 1; padding: 0.8rem 1rem; border: 1px solid #ddd; border-radius: 20px; outline: none; font-size: 1rem; min-width: 200px; }
+        .btn-envoyer { background: #00b958; color: white; border: none; padding: 0.8rem 1.5rem; border-radius: 20px; cursor: pointer; font-weight: bold; }
+        .btn-photo { background: #ddd; border: none; padding: 0 1rem; border-radius: 20px; cursor: pointer; font-size: 1.2rem; }
+        #fichier-photo { display: none; }
+        .apercu-photos { display: flex; gap: 0.5rem; padding: 0.5rem 1rem; background: #f8f8f8; flex-wrap: wrap; }
+        .apercu-photos img { width: 60px; height: 60px; object-fit: cover; border-radius: 4px; border: 1px solid #ddd; }
+        footer { background: #e30a17; color: white; text-align: center; padding: 1rem; margin-top: auto; }
     </style>
 </head>
 <body>
+<header>📬 Boîte de Réception - DonObjet Canada</header>
 
-<div class="copie-confirme" id="copieConfirme">✅ Copié !</div>
-
-<header id="site-header">
-    <div class="header-container">
-        <a href="#" class="logo">🍁 DonObjet Canada</a>
-        <nav>
-            <ul>
-                <li><a href="#accueil" onclick="afficherCatalogue()">Accueil</a></li>
-                <li><a href="#vehicules">Véhicules</a></li>
-                <li><a href="boite-reception.html" target="_blank">📩 Ma Messagerie</a></li>
-            </ul>
-        </nav>
-    </div>
-</header>
-
-<div id="catalogue" style="flex: 1;">
-    <section class="hero" id="accueil">
-        <h1>🚗🚜🏕️ Trouvez votre véhicule</h1>
-        <p>Cliquez sur "Contacter" pour discuter avec le propriétaire.</p>
-        <a href="#vehicules" class="btn">Voir les annonces</a>
-    </section>
-
-    <section id="vehicules">
-        <h2>📋 Véhicules disponibles</h2>
-
-        <h3>🚗 Voiture</h3>
-        <div class="grid">
-            <div class="card">
-                <div class="card-img"><img src="https://i.ibb.co/8LyvjyRZ/W103477113-STANDARD-0.webp" alt="Voiture"></div>
-                <div class="card-body">
-                    <span class="type">🚗 Voiture</span>
-                    <h3>Berline standard</h3>
-                    <p class="localisation">📍 Montréal, QC</p>
-                    <span class="etat">Bon état</span>
-                    <div class="details"><strong>Année :</strong> 2015<br><strong>Km :</strong> 128 000 km</div>
-                    <a href="#discussion" class="btn-discuter"
-                       onclick="ouvrirDiscussion('Voiture - Montréal', 
-                                                 'Berline standard', 
-                                                 '📍 Montréal, QC', 
-                                                 '🚗 Voiture',
-                                                 'https://i.ibb.co/8LyvjyRZ/W103477113-STANDARD-0.webp')">
-                        💬 Contacter
-                    </a>
-                </div>
-            </div>
-        </div>
-
-        <h3>🚜 Tracteur</h3>
-        <div class="grid">
-            <div class="card">
-                <div class="card-img"><img src="https://i.ibb.co/dwbHCqPZ/FB-IMG-1787787294065.jpg" alt="Tracteur"></div>
-                <div class="card-body">
-                    <span class="type">🚜 Tracteur</span>
-                    <h3>Tracteur agricole</h3>
-                    <p class="localisation">📍 Québec rural</p>
-                    <span class="etat">Prêt à travailler</span>
-                    <a href="#discussion" class="btn-discuter"
-                       onclick="ouvrirDiscussion('Tracteur - Québec rural', 
-                                                 'Tracteur agricole', 
-                                                 '📍 Québec rural', 
-                                                 '🚜 Tracteur',
-                                                 'https://i.ibb.co/dwbHCqPZ/FB-IMG-1787787294065.jpg')">
-                        💬 Contacter
-                    </a>
-                </div>
-            </div>
-        </div>
-
-        <h3>🏕️ Camping-cars</h3>
-        <div class="grid">
-            <div class="card">
-                <div class="card-img"><img src="https://i.ibb.co/qLQXGmrN/FB-IMG-1787786602726.jpg" alt="Camping-car 1"></div>
-                <div class="card-body">
-                    <span class="type">🏕️ Camping-car</span>
-                    <h3>Camping-car Confort</h3>
-                    <p class="localisation">📍 Québec</p>
-                    <a href="#discussion" class="btn-discuter"
-                       onclick="ouvrirDiscussion('Camping-car - Québec', 
-                                                 'Camping-car Confort', 
-                                                 '📍 Québec', 
-                                                 '🏕️ Camping-car',
-                                                 'https://i.ibb.co/qLQXGmrN/FB-IMG-1787786602726.jpg')">
-                        💬 Contacter
-                    </a>
-                </div>
-            </div>
-            <div class="card">
-                <div class="card-img"><img src="https://i.ibb.co/20y8nP6x/FB-IMG-1787786988933.jpg" alt="Camping-car 2"></div>
-                <div class="card-body">
-                    <span class="type">🏕️ Camping-car</span>
-                    <h3>Camping-car Familial</h3>
-                    <p class="localisation">📍 Ontario</p>
-                    <a href="#discussion" class="btn-discuter"
-                       onclick="ouvrirDiscussion('Camping-car - Ontario', 
-                                                 'Camping-car Familial', 
-                                                 '📍 Ontario', 
-                                                 '🏕️ Camping-car',
-                                                 'https://i.ibb.co/20y8nP6x/FB-IMG-1787786988933.jpg')">
-                        💬 Contacter
-                    </a>
-                </div>
-            </div>
-        </div>
-    </section>
-</div>
-
-<div id="discussion" class="page-discussion">
-    <div class="discussion-entete">
-        <div class="entete-gauche">
-            <a href="#" class="retour" onclick="afficherCatalogue()">←</a>
-            <span class="nom-conv" id="titre-discussion">Véhicule</span>
-        </div>
-        <div class="entete-actions">⋮</div>
-    </div>
-
-    <div class="profil-objet">
-        <img class="avatar-objet" id="avatar-objet" src="" alt="Photo du véhicule">
-        <div class="titre-objet" id="titre-objet"></div>
-        <div class="lieu-objet" id="lieu-objet"></div>
-        <span class="categorie-objet" id="categorie-objet"></span>
-        <div class="invite">Échangez sur ce véhicule 👋</div>
-    </div>
-
-    <div class="messages" id="zone-messages"></div>
-    <div class="apercu" id="apercu-photos" style="display:none;"></div>
-
-    <div class="barre-saisie">
-        <input type="file" id="input-photo" accept="image/*">
-        <div class="champ-message">
-            <input type="text" placeholder="Votre message... (Ctrl+V pour coller)" id="champ-msg">
-            <span class="btn-plus" id="btn-plus">+</span>
-        </div>
-        <button class="btn-envoyer" id="btn-envoyer"></button>
+<div class="container" id="pageListe">
+    <div class="liste-conv" id="listeConversations">
+        <div style="padding:2rem;text-align:center;color:#666;">Chargement...</div>
     </div>
 </div>
 
-<!-- ✅ PIED DE PAGE AVEC LANGUES -->
-<footer>
-    <div class="footer-logo"><span class="feuille">🍁</span> DonObjet Canada</div>
-    
-    <div class="langues">
-        <button class="lang-btn active" onclick="changerLangue('fr')">Français</button>
-        <button class="lang-btn" onclick="changerLangue('en')">English</button>
-        <button class="lang-btn" onclick="changerLangue('it')">Italiano</button>
+<div class="page-discussion" id="pageDiscussion">
+    <div class="entete">
+        <span class="retour" onclick="afficherListe()">←</span>
+        <span id="titreConv">Discussion</span>
     </div>
+    <div class="profil">
+        <img class="profil-img" id="imgProfil" src="" alt="">
+        <div class="profil-titre" id="titreProfil"></div>
+        <div class="profil-lieu" id="lieuProfil"></div>
+        <span class="profil-categorie" id="catProfil"></span>
+    </div>
+    <div class="messages" id="zoneMsg"></div>
+    <div class="apercu-photos" id="apercuPhotos"></div>
+    <div class="barre-envoi">
+        <input type="file" id="fichier-photo" accept="image/*">
+        <button class="btn-photo" id="btnPhoto">+</button>
+        <input type="text" class="input-message" id="inputMsg" placeholder="Votre réponse...">
+        <button class="btn-envoyer" id="btnEnvoyer">Envoyer</button>
+    </div>
+</div>
 
-    <div class="copyright">© 2026 - Tous droits réservés</div>
-</footer>
+<footer>🍁 DonObjet Canada</footer>
 
 <script>
-// ✅ TRADUCTIONS COMPLÈTES
-const traductions = {
-    fr: {
-        accueil: "Accueil",
-        vehicules: "Véhicules",
-        messagerie: "📩 Ma Messagerie",
-        titreHero: "🚗🚜🏕️ Trouvez votre véhicule",
-        texteHero: "Cliquez sur « Contacter » pour discuter avec le propriétaire.",
-        voirAnnonces: "Voir les annonces",
-        titreSection: "📋 Véhicules disponibles",
-        voiture: "Voiture",
-        tracteur: "Tracteur",
-        camping: "Camping-car",
-        etatBon: "Bon état",
-        etatPret: "Prêt à travailler",
-        contacter: "💬 Contacter",
-        annee: "Année",
-        km: "Km",
-        retour: "Retour",
-        invite: "Échangez sur ce véhicule 👋",
-        placeholder: "Votre message... (Ctrl+V pour coller)",
-        copie: "✅ Copié !"
-    },
-    en: {
-        accueil: "Home",
-        vehicules: "Vehicles",
-        messagerie: "📩 My Messages",
-        titreHero: "🚗🚜🏕️ Find your vehicle",
-        texteHero: "Click « Contact » to chat with the owner.",
-        voirAnnonces: "View listings",
-        titreSection: "📋 Available vehicles",
-        voiture: "Car",
-        tracteur: "Tractor",
-        camping: "RV / Camper",
-        etatBon: "Good condition",
-        etatPret: "Ready for work",
-        contacter: "💬 Contact",
-        annee: "Year",
-        km: "Mileage",
-        retour: "Back",
-        invite: "Talk about this vehicle 👋",
-        placeholder: "Your message... (Ctrl+V to paste)",
-        copie: "✅ Copied!"
-    },
-    it: {
-        accueil: "Home",
-        vehicules: "Veicoli",
-        messagerie: "📩 I miei messaggi",
-        titreHero: "🚗🚜🏕️ Trova il tuo veicolo",
-        texteHero: "Clicca « Contatta » per parlare con il proprietario.",
-        voirAnnonces: "Vedi annunci",
-        titreSection: "📋 Veicoli disponibili",
-        voiture: "Auto",
-        tracteur: "Trattore",
-        camping: "Camper",
-        etatBon: "Buono stato",
-        etatPret: "Pronto all'uso",
-        contacter: "💬 Contatta",
-        annee: "Anno",
-        km: "Chilometri",
-        retour: "Indietro",
-        invite: "Scrivi di questo veicolo 👋",
-        placeholder: "Il tuo messaggio... (Ctrl+V per incollare)",
-        copie: "✅ Copiato!"
-    }
+// ========== CONFIGURATION FIREBASE ==========
+const firebaseConfig = {
+  apiKey: "AIzaSyCn26mfnklXnZYK29VAR9jnfOgaj1bTqwc",
+  authDomain: "donobjet-canada.firebaseapp.com",
+  databaseURL: "https://donobjet-canada-default-rtdb.firebaseio.com/",
+  projectId: "donobjet-canada",
+  storageBucket: "donobjet-canada.firebasestorage.app",
+  messagingSenderId: "709093368903",
+  appId: "1:709093368903:web:c88934eb71a4d9a9cb7d62"
+};
+// ===========================================
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+const storage = firebase.storage();
+
+const donneesVehicules = {
+    "Voiture - Montréal": { titre: "Berline standard", lieu: "📍 Montréal, QC", cat: "🚗 Voiture", img: "https://i.ibb.co/8LyvjyRZ/W103477113-STANDARD-0.webp" },
+    "Tracteur - Québec rural": { titre: "Tracteur agricole", lieu: "📍 Québec rural", cat: "🚜 Tracteur", img: "https://i.ibb.co/dwbHCqPZ/FB-IMG-1787787294065.jpg" },
+    "Camping-car - Québec": { titre: "Camping-car Confort", lieu: "📍 Québec", cat: "🏕️ Camping-car", img: "https://i.ibb.co/qLQXGmrN/FB-IMG-1787786602726.jpg" },
+    "Camping-car - Ontario": { titre: "Camping-car Familial", lieu: "📍 Ontario", cat: "🏕️ Camping-car", img: "https://i.ibb.co/20y8nP6x/FB-IMG-1787786988933.jpg" }
 };
 
-let langueActuelle = "fr";
-let discussionEnCours = "";
-let photosSelectionnees = [];
+let convEnCours = null;
+let fichiersEnvoi = [];
+let refConv = null;
 
-// ✅ FONCTION COPIER UN TEXTE
-function copierTexte(texte, bouton) {
-    navigator.clipboard.writeText(texte).then(() => {
-        const confirm = document.getElementById('copieConfirme');
-        confirm.textContent = traductions[langueActuelle].copie;
-        confirm.style.display = 'block';
-        setTimeout(() => confirm.style.display = 'none', 1500);
-        if (bouton) {
-            const ancienTexte = bouton.textContent;
-            bouton.textContent = '✓';
-            setTimeout(() => bouton.textContent = ancienTexte, 1000);
+const listeDiv = document.getElementById('listeConversations');
+
+async function chargerListe() {
+    try {
+        const snap = await db.ref('conversations').once('value');
+        const data = snap.val() || {};
+        listeDiv.innerHTML = '';
+        if (!Object.keys(data).length) {
+            listeDiv.innerHTML = `<div style="padding:2rem;text-align:center;color:#666;">Aucune conversation</div>`;
+            return;
         }
+        for (const id of Object.keys(data)) {
+            const veh = donneesVehicules[id] || { img: "", titre: id };
+            const msgs = data[id];
+            const dernier = Object.values(msgs).pop();
+            const apercu = dernier ? (dernier.texte || "[Photo]") : "";
+            const div = document.createElement('div');
+            div.className = 'conv-item';
+            div.innerHTML = `<img class="conv-img" src="${veh.img}" alt=""><div class="conv-info"><div class="conv-titre">${id}</div><div class="conv-apercu">${apercu.substring(0,45)}...</div></div>`;
+            div.onclick = () => ouvrirConv(id);
+            listeDiv.appendChild(div);
+        }
+    } catch (e) { listeDiv.innerHTML = `<div style="padding:2rem;color:red;">Erreur</div>`; }
+}
+
+function afficherListe() {
+    document.getElementById('pageListe').style.display = 'block';
+    document.getElementById('pageDiscussion').style.display = 'none';
+    if (refConv) refConv.off(); refConv = null; convEnCours = null;
+}
+
+function ouvrirConv(id) {
+    convEnCours = id; fichiersEnvoi = [];
+    const veh = donneesVehicules[id] || { titre: id, lieu: "", cat: "", img: "" };
+    document.getElementById('titreConv').textContent = id;
+    document.getElementById('imgProfil').src = veh.img;
+    document.getElementById('titreProfil').textContent = veh.titre;
+    document.getElementById('lieuProfil').textContent = veh.lieu;
+    document.getElementById('catProfil').textContent = veh.cat;
+    document.getElementById('pageListe').style.display = 'none';
+    document.getElementById('pageDiscussion').style.display = 'flex';
+    ecouterConv();
+}
+
+function ecouterConv() {
+    const zone = document.getElementById('zoneMsg'); zone.innerHTML = '';
+    refConv = db.ref('conversations/' + convEnCours);
+    refConv.on('child_added', snap => {
+        const m = snap.val();
+        if (m.imageURL) {
+            const d = document.createElement('div');
+            d.className = `msg-img ${m.moi ? 'envoye' : 'recu'}`;
+            d.innerHTML = `<img src="${m.imageURL}" alt="photo">`;
+            zone.appendChild(d);
+        } else if (m.texte) {
+            const d = document.createElement('div');
+            d.className = `msg ${m.moi ? 'envoye' : 'recu'}`;
+            d.textContent = m.texte;
+            const b = document.createElement('button');
+            b.className = 'copie-btn'; b.textContent = '📋';
+            b.onclick = () => navigator.clipboard.writeText(m.texte);
+            d.appendChild(b); zone.appendChild(d);
+        }
+        zone.scrollTop = zone.scrollHeight;
     });
 }
 
-// ✅ CHANGER DE LANGUE
-function changerLangue(lang) {
-    langueActuelle = lang;
-    document.documentElement.lang = lang;
-    
-    // Boutons actifs
-    document.querySelectorAll('.lang-btn').forEach(btn => btn.classList.remove('active'));
-    event.target.classList.add('active');
-
-    // Mise à jour textes
-    const t = traductions[lang];
-    document.querySelector('nav li:nth-child(1) a').textContent = t.accueil;
-    document.querySelector('nav li:nth-child(2) a').textContent = t.vehicules;
-    document.querySelector('nav li:nth-child(3) a').textContent = t.messagerie;
-    document.querySelector('.hero h1').textContent = t.titreHero;
-    document.querySelector('.hero p').textContent = t.texteHero;
-    document.querySelector('.btn').textContent = t.voirAnnonces;
-    document.querySelector('#vehicules h2').textContent = t.titreSection;
-    document.querySelector('h3:nth-of-type(1)').textContent = "🚗 " + t.voiture;
-    document.querySelector('h3:nth-of-type(2)').textContent = "🚜 " + t.tracteur;
-    document.querySelector('h3:nth-of-type(3)').textContent = "🏕️ " + t.camping;
-    document.querySelector('.etat').textContent = lang === 'fr' ? "Bon état" : lang === 'en' ? "Good condition" : "Buono stato";
-    document.querySelector('#champ-msg').placeholder = t.placeholder;
-    document.querySelector('.invite').textContent = t.invite;
-}
-
-function afficherCatalogue() {
-    document.getElementById('catalogue').style.display = 'block';
-    document.getElementById('discussion').classList.remove('active');
-    window.scrollTo(0,0);
-}
-
-function ouvrirDiscussion(identifiant, titre, lieu, categorie, imgUrl) {
-    event.preventDefault();
-    discussionEnCours = identifiant;
-    photosSelectionnees = [];
-    
-    document.getElementById('titre-discussion').textContent = identifiant;
-    document.getElementById('avatar-objet').src = imgUrl;
-    document.getElementById('titre-objet').textContent = titre;
-    document.getElementById('lieu-objet').textContent = lieu;
-    document.getElementById('categorie-objet').textContent = categorie;
-
-    document.getElementById('apercu-photos').innerHTML = '';
-    document.getElementById('apercu-photos').style.display = 'none';
-    document.getElementById('catalogue').style.display = 'none';
-    document.getElementById('discussion').classList.add('active');
-    
-    chargerMessages();
-}
-
-document.getElementById('btn-plus').addEventListener('click', () => {
-    document.getElementById('input-photo').click();
-});
-
-document.getElementById('input-photo').addEventListener('change', e => {
+document.getElementById('btnPhoto').addEventListener('click', () => document.getElementById('fichier-photo').click());
+document.getElementById('fichier-photo').addEventListener('change', e => {
     const fichiers = Array.from(e.target.files);
-    if (!fichiers.length) return;
-    const apercu = document.getElementById('apercu-photos');
     fichiers.forEach(f => {
-        const reader = new FileReader();
-        reader.onload = evt => {
-            photosSelectionnees.push(evt.target.result);
-            const img = document.createElement('img');
-            img.src = evt.target.result;
-            apercu.appendChild(img);
+        fichiersEnvoi.push(f);
+        const r = new FileReader();
+        r.onload = evt => {
+            const img = document.createElement('img'); img.src = evt.target.result;
+            document.getElementById('apercuPhotos').appendChild(img);
         };
-        reader.readAsDataURL(f);
+        r.readAsDataURL(f);
     });
-    apercu.style.display = 'flex';
     e.target.value = '';
 });
 
-function envoyerMessage() {
-    const champ = document.getElementById('champ-msg');
-    const texte = champ.value.trim();
-    if ((!texte && !photosSelectionnees.length) || !discussionEnCours) return;
-
-    let stock = JSON.parse(localStorage.getItem('messages_donobjet') || '{}');
-    if (!stock[discussionEnCours]) stock[discussionEnCours] = [];
-
-    if (texte) {
-        stock[discussionEnCours].push({ expediteur: 'visiteur', texte: texte, image: null });
-    }
-    photosSelectionnees.forEach(src => {
-        stock[discussionEnCours].push({ expediteur: 'visiteur', texte: null, image: src });
-    });
-
-    localStorage.setItem('messages_donobjet', JSON.stringify(stock));
-    champ.value = '';
-    photosSelectionnees = [];
-    document.getElementById('apercu-photos').innerHTML = '';
-    document.getElementById('apercu-photos').style.display = 'none';
-    chargerMessages();
-}
-
-function chargerMessages() {
-    const zone = document.getElementById('zone-messages');
-    const stock = JSON.parse(localStorage.getItem('messages_donobjet') || '{}');
-    const liste = stock[discussionEnCours] || [];
-    zone.innerHTML = '';
-    liste.forEach(m => {
-        if (m.image) {
-            const div = document.createElement('div');
-            div.className = 'msg-img ' + (m.expediteur === 'visiteur' ? 'envoye' : 'recu');
-            div.innerHTML = `<img src="${m.image}" alt="photo">`;
-            zone.appendChild(div);
-        } else if (m.texte) {
-            const div = document.createElement('div');
-            div.className = 'msg ' + (m.expediteur === 'visiteur' ? 'envoye' : 'recu');
-            div.textContent = m.texte;
-            // ✅ Bouton copier
-            const btnCopier = document.createElement('button');
-            btnCopier.className = 'btn-copier';
-            btnCopier.textContent = '📋';
-            btnCopier.title = 'Copier';
-            btnCopier.onclick = () => copierTexte(m.texte, btnCopier);
-            div.appendChild(btnCopier);
-            zone.appendChild(div);
+async function repondre() {
+    const txt = document.getElementById('inputMsg').value.trim();
+    if (!txt && !fichiersEnvoi.length) return;
+    try {
+        if (txt) await refConv.push({ texte: txt, moi: true, timestamp: Date.now() });
+        for (const f of fichiersEnvoi) {
+            const refStock = storage.ref(`photos/${convEnCours}/${Date.now()}_${f.name}`);
+            const snap = await refStock.put(f);
+            const url = await snap.ref.getDownloadURL();
+            await refConv.push({ imageURL: url, moi: true, timestamp: Date.now() });
         }
-    });
-    zone.scrollTop = zone.scrollHeight;
+        document.getElementById('inputMsg').value = ''; fichiersEnvoi = [];
+        document.getElementById('apercuPhotos').innerHTML = '';
+    } catch (e) { alert("Erreur envoi : " + e.message); }
 }
 
-document.getElementById('btn-envoyer').addEventListener('click', envoyerMessage);
-document.getElementById('champ-msg').addEventListener('keydown', e => { if (e.key === 'Enter') envoyerMessage(); });
+document.getElementById('btnEnvoyer').addEventListener('click', repondre);
+document.getElementById('inputMsg').addEventListener('keydown', e => { if (e.key === 'Enter') repondre(); });
+window.addEventListener('load', chargerListe);
 </script>
 </body>
 </html>
